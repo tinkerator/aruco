@@ -2,15 +2,20 @@ package aruco
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"math/bits"
 	"strings"
+
+	"zappem.net/pub/graphics/svgof"
 )
 
-var dictionary = map[int]uint64{
-	0: 0b10000,
-	1: 0b10111,
-	2: 0b01001,
-	3: 0b01110,
+// dictionary holds the code mapping.
+var dictionary = []uint64{
+	0b10000,
+	0b10111,
+	0b01001,
+	0b01110,
 }
 
 // Array holds a code [rows][cols] (false=0 true=1).
@@ -121,4 +126,26 @@ func (a Array) Decode() (code, turns int, err error) {
 	}
 	err = ErrInvalidCode
 	return
+}
+
+// SVG writes an SVG of an Array with total dimension edge x edge (mm).
+func (a Array) SVG(out io.Writer, edge float64) {
+	outline := edge * 0.01
+	block := edge * 0.1
+	margin := (edge - 7*block) * 0.5
+	canvas := svgof.New(out)
+	canvas.Decimals = 3
+	canvas.StartviewUnit(edge, edge, "mm", 0, 0, edge, edge)
+	canvas.Rect(0, 0, edge, edge, `fill="white"`)
+	canvas.Polygon([]float64{0, edge, edge, 0}, []float64{0, 0, edge, edge}, fmt.Sprintf(`fill="none" stroke="black" stroke-width="%.3f"`, outline))
+	for i := 0; i < 7; i++ {
+		y0 := margin + float64(i)*block
+		for j := 0; j < 7; j++ {
+			if !a[i][j] {
+				x0 := margin + float64(j)*block
+				canvas.Rect(x0, y0, block, block, fmt.Sprintf(`fill="black" stroke="black" stroke-width="%.3f"`, outline))
+			}
+		}
+	}
+	canvas.End()
 }
